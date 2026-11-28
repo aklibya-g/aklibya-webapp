@@ -2,7 +2,7 @@ import re
 
 TRANSFER_TYPES = ["كاش", "فودافون كاش", "فادفون كاش", "فدفون كاش", "انستا باي", "تحويل بنكي", "صك"]
 RATE_KEYWORDS = ["سعر", "السعر", "سعر الصرف", "سعرالصرف"]
-KNOWN_OFFICES = ["الزاجل", "جنزور", "الجروشي"]
+KNOWN_OFFICES = ["الزاجل", "جنزور", "الجروشي", "البشائر"]
 
 ARABIC_DIGITS = str.maketrans('٠١٢٣٤٥٦٧٨٩', '0123456789')
 
@@ -15,6 +15,15 @@ def detect_beneficiary_office(lines, raw_lines=None):
     office markers and are skipped.
     """
     source = raw_lines or lines
+
+    # Some messages start with a destination and the office on the same line,
+    # e.g. ``الاسكندرية ⏳ البشائر``.  This format has no payment-method
+    # prefix, so check the managed office names before looking for that prefix.
+    for raw_line in source:
+        cleaned_line = clean_emoji(str(raw_line or "").strip())
+        for office_name in KNOWN_OFFICES:
+            if office_name in cleaned_line:
+                return office_name, False
 
     # WhatsApp forwards commonly export the first line as, for example,
     # "فودافون الزاجل" or "فودافون الجروشي".  The decorative star/diamond
@@ -491,6 +500,12 @@ def _is_transfer_start(cleaned_line, prev_cleaned_line):
             return False
         return True
     if re.match(r'^0\d{9,10}$', cleaned_line.replace(" ", "")):
+        # A phone following the recipient/location lines is part of the same
+        # transfer, not the beginning of a new block.  This is common in
+        # messages such as: location, recipient name, phone, amount, rate.
+        if prev_cleaned_line and re.search(r"[\u0600-\u06ffA-Za-z]", prev_cleaned_line):
+            if not extract_egp_from_line(prev_cleaned_line) and not _is_rate_line(prev_cleaned_line):
+                return False
         if prev_cleaned_line and re.search(r'رقم\s*الهاتف', prev_cleaned_line):
             return False
         if prev_cleaned_line and _is_rate_line(prev_cleaned_line):
