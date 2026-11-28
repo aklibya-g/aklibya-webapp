@@ -2078,6 +2078,11 @@ def _office_report_context(request, pdf=False):
                 logo_src = setting.company_logo.url
     except Exception:
         pass
+    if not logo_src:
+        static_logo = os.path.join(settings.BASE_DIR, "access_app", "static", "images", "logo.jpeg")
+        if os.path.exists(static_logo):
+            from pathlib import Path
+            logo_src = Path(static_logo).resolve().as_uri() if pdf else "/static/images/logo.jpeg"
     query = {key: request.GET.get(key, "") for key in ("date_from", "date_to", "year", "month_from", "month_to", "office_name") if request.GET.get(key, "")}
     return {
         "office_name": group["name"], "date_from": date_from, "date_to": date_to,
