@@ -2095,9 +2095,10 @@ def export_office_pdf(request):
     num_style = ParagraphStyle("officeNum", parent=cell_style, alignment=TA_CENTER)
     story = [Paragraph(ar(f"تقرير حوالات مكتب {group['name']}"), title), Paragraph(ar(f"من تاريخ: {date_from}    إلى تاريخ: {date_to}"), normal), Spacer(1, 7*mm)]
     p = lambda value, style=cell_style: Paragraph(ar(value), style)
+    report_sender = "شركة العربي للحوالات المالية"
     data = [[p("النوع", head_style), p("ليبي", head_style), p("السعر", head_style), p("مصري", head_style), p("المستلم", head_style), p("المرسل", head_style), p("التاريخ", head_style), p("الكود", head_style)]]
     for row in group["rows"]:
-        data.append([p(row.transfer_type.Transfer_type if row.transfer_type else "-"), p(f"{row.transfer_amount or 0:,.3f}", num_style), p(f"{row.exchange_rate or 0:,.3f}", num_style), p(f"{row.transfered_amount or 0:,.3f}", num_style), p(row.receiver_name or "-"), p(row.sender_name or "-"), p(row.date, num_style), p(row.order_number or row.id, num_style)])
+        data.append([p(row.transfer_type.Transfer_type if row.transfer_type else "-"), p(f"{row.transfer_amount or 0:,.3f}", num_style), p(f"{row.exchange_rate or 0:,.3f}", num_style), p(f"{row.transfered_amount or 0:,.3f}", num_style), p(row.receiver_name or "-"), p(report_sender), p(row.date, num_style), p(row.order_number or row.id, num_style)])
     data.append([p("الإجمالي", head_style), p(f"{sum(r.transfer_amount or 0 for r in group['rows']):,.3f}", head_style), p("", head_style), p(f"{sum(r.transfered_amount or 0 for r in group['rows']):,.3f}", head_style), p(f"عدد الحوالات: {len(group['rows'])}", head_style), p("", head_style), p("", head_style), p("", head_style)])
     table = Table(data, repeatRows=1, colWidths=[25*mm, 28*mm, 22*mm, 30*mm, 45*mm, 45*mm, 28*mm, 30*mm])
     table.setStyle(TableStyle([("BACKGROUND", (0,0), (-1,0), colors.HexColor("#2563eb")), ("BACKGROUND", (0,-1), (-1,-1), colors.HexColor("#059669")), ("GRID", (0,0), (-1,-1), .5, colors.HexColor("#cbd5e1")), ("VALIGN", (0,0), (-1,-1), "MIDDLE"), ("ROWBACKGROUNDS", (0,1), (-1,-2), [colors.white, colors.HexColor("#f8fafc")]), ("TOPPADDING", (0,0), (-1,-1), 8), ("BOTTOMPADDING", (0,0), (-1,-1), 8)]))
