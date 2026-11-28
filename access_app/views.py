@@ -2315,19 +2315,28 @@ def profits_report(request):
 
     if not year:
         year = datetime.now().year
-    year = int(year)
+    try:
+        year = int(year)
+    except (TypeError, ValueError):
+        year = datetime.now().year
 
-    if month_from:
-        month_from = int(month_from)
-    else:
+    try:
+        month_from = int(month_from_raw) if month_from_raw else 0
+    except ValueError:
         month_from = 0
-
-    if month_to:
-        month_to = int(month_to)
-    else:
-        month_to = month_from
-    if month_from == 0 and month_to:
-        month_from = month_to
+    try:
+        month_to = int(month_to_raw) if month_to_raw else 0
+    except ValueError:
+        month_to = 0
+    # A single selected month applies to both ends.  Also normalize a
+    # reversed range so the queryset always covers the intended months.
+    if month_filter_selected:
+        if not month_from:
+            month_from = month_to
+        if not month_to:
+            month_to = month_from
+        if month_from > month_to:
+            month_from, month_to = month_to, month_from
 
     month_names = {
         1: "يناير", 2: "فبراير", 3: "مارس", 4: "أبريل",
@@ -2368,9 +2377,18 @@ def profits_report(request):
             periods.append((cursor.year, cursor.month))
             cursor = (cursor.replace(day=28) + timedelta(days=4)).replace(day=1)
         year = date_from.year
-        month_from, month_to = date_from.month, date_to.month
+        internal_month_from, internal_month_to = date_from.month, date_to.month
     else:
-        periods = [(year, m) for m in range(month_from, month_to + 1)]
+        internal_month_from, internal_month_to = month_from, month_to
+        periods = [(year, m) for m in range(internal_month_from, internal_month_to + 1)] if month_filter_selected else []
+
+    if date_from and date_to:
+        if date_from == date_to:
+            report_filename = f"تقرير_الأرباح_اليومي_من_{date_from:%Y-%m-%d}_الى_{date_to:%Y-%m-%d}.pdf"
+        else:
+            report_filename = f"تقرير_الأرباح_من_{date_from:%Y-%m-%d}_الى_{date_to:%Y-%m-%d}.pdf"
+    else:
+        report_filename = f"تقرير_الأرباح_الشهري_من_شهر_{internal_month_from:02d}-{year}_الى_شهر_{internal_month_to:02d}-{year}.pdf"
 
     data = []
     total_profit = 0
@@ -2537,11 +2555,12 @@ def profits_report(request):
         # Keep month controls empty when the active filter is a day range.
         # The internal month values above are only used to build the report
         # periods and must not be sent back by the form.
-        "month_from": month_from_raw if month_filter_selected else "",
-        "month_to": month_to_raw if month_filter_selected else "",
+        "month_from": month_from if month_filter_selected else "",
+        "month_to": month_to if month_filter_selected else "",
         "date_from": date_from_raw,
         "date_to": date_to_raw,
         "report_filename_date": report_filename_date,
+        "report_print_filename": report_filename,
         "years": years,
         "months": months,
         "total_db_egp": total_db_egp,

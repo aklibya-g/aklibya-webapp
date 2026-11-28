@@ -205,12 +205,18 @@
         <div class="col-12">
             <div class="report-actions">
                 <button type="submit" class="report-action report-action-filter"><i class="bi bi-funnel"></i><span>تصفية</span></button>
-                <button type="button" class="report-action report-action-print" onclick="window.print()"><i class="bi bi-printer"></i><span>طباعة</span></button>
+                <button type="button" class="report-action report-action-print" onclick="printProfitReport()"><i class="bi bi-printer"></i><span>طباعة</span></button>
                 <a class="report-action report-action-export" href="{% url 'export_profits_report' %}?year={{ year }}{% if month_from %}&month_from={{ month_from }}&month_to={{ month_to }}{% endif %}{% if date_from %}&date_from={{ date_from }}&date_to={{ date_to }}{% endif %}"><i class="bi bi-file-earmark-excel"></i><span>حفظ التقرير</span></a>
             </div>
         </div>
     </form>
     <script>
+    function printProfitReport() {
+        var oldTitle = document.title;
+        document.title = '{{ report_print_filename|escapejs }}';
+        window.print();
+        setTimeout(function () { document.title = oldTitle; }, 1000);
+    }
     (function () {
         var monthFields = document.querySelectorAll('select[name="month_from"], select[name="month_to"]');
         var dateFields = document.querySelectorAll('input[name="date_from"], input[name="date_to"]');
