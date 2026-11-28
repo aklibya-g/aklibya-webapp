@@ -2086,22 +2086,38 @@ def export_office_pdf(request):
         text = str(value or "")
         return get_display(arabic_reshaper.reshape(text)) if font_path else text
     buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=landscape(A4), rightMargin=12*mm, leftMargin=12*mm, topMargin=12*mm, bottomMargin=12*mm)
+    doc = SimpleDocTemplate(buffer, pagesize=landscape(A4), rightMargin=14*mm, leftMargin=14*mm, topMargin=13*mm, bottomMargin=13*mm)
     styles = getSampleStyleSheet()
-    title = ParagraphStyle("officeTitle", parent=styles["Title"], fontName=font_name, alignment=TA_RIGHT, fontSize=20, leading=27, textColor=colors.HexColor("#12355b"))
-    normal = ParagraphStyle("officeNormal", parent=styles["Normal"], fontName=font_name, alignment=TA_RIGHT, fontSize=11, leading=17, textColor=colors.HexColor("#334155"))
-    head_style = ParagraphStyle("officeHead", parent=normal, alignment=TA_CENTER, fontSize=10, leading=14, textColor=colors.white)
-    cell_style = ParagraphStyle("officeCell", parent=normal, alignment=TA_RIGHT, fontSize=9.5, leading=14)
+    company_style = ParagraphStyle("officeCompany", parent=styles["Title"], fontName=font_name, alignment=TA_CENTER, fontSize=13, leading=18, textColor=colors.HexColor("#64748b"))
+    title = ParagraphStyle("officeTitle", parent=styles["Title"], fontName=font_name, alignment=TA_CENTER, fontSize=22, leading=29, textColor=colors.HexColor("#12355b"), spaceAfter=3)
+    normal = ParagraphStyle("officeNormal", parent=styles["Normal"], fontName=font_name, alignment=TA_CENTER, fontSize=10.5, leading=16, textColor=colors.HexColor("#475569"))
+    head_style = ParagraphStyle("officeHead", parent=normal, alignment=TA_CENTER, fontSize=9.5, leading=13, textColor=colors.white)
+    cell_style = ParagraphStyle("officeCell", parent=normal, alignment=TA_RIGHT, fontSize=9.2, leading=13)
     num_style = ParagraphStyle("officeNum", parent=cell_style, alignment=TA_CENTER)
-    story = [Paragraph(ar(f"تقرير حوالات مكتب {group['name']}"), title), Paragraph(ar(f"من تاريخ: {date_from}    إلى تاريخ: {date_to}"), normal), Spacer(1, 7*mm)]
+    summary_label = ParagraphStyle("officeSummaryLabel", parent=normal, fontName=font_name, fontSize=8.5, leading=12, textColor=colors.HexColor("#64748b"))
+    summary_value = ParagraphStyle("officeSummaryValue", parent=normal, fontName=font_name, fontSize=13, leading=18, textColor=colors.HexColor("#12355b"))
+    story = [
+        Paragraph(ar("شركة العربي للحوالات المالية"), company_style),
+        Paragraph(ar(f"تقرير حوالات مكتب {group['name']}"), title),
+        Paragraph(ar(f"الفترة: {date_from} — {date_to}"), normal),
+        Spacer(1, 5*mm),
+    ]
     p = lambda value, style=cell_style: Paragraph(ar(value), style)
     report_sender = "شركة العربي للحوالات المالية"
-    data = [[p("النوع", head_style), p("ليبي", head_style), p("السعر", head_style), p("مصري", head_style), p("المستلم", head_style), p("المرسل", head_style), p("التاريخ", head_style), p("الكود", head_style)]]
+    total_egp = sum(r.transfered_amount or 0 for r in group["rows"])
+    total_lyd = sum(r.transfer_amount or 0 for r in group["rows"])
+    summary = Table([
+        [Paragraph(ar("عدد الحوالات"), summary_label), Paragraph(ar("إجمالي المبلغ المصري"), summary_label), Paragraph(ar("إجمالي المبلغ الليبي"), summary_label)],
+        [Paragraph(ar(len(group["rows"])), summary_value), Paragraph(ar(f"{total_egp:,.3f} ج.م"), summary_value), Paragraph(ar(f"{total_lyd:,.3f} د.ل"), summary_value)],
+    ], colWidths=[70*mm, 70*mm, 70*mm])
+    summary.setStyle(TableStyle([("BACKGROUND", (0,0), (-1,-1), colors.HexColor("#f1f5f9")), ("BOX", (0,0), (-1,-1), .7, colors.HexColor("#cbd5e1")), ("INNERGRID", (0,0), (-1,-1), .5, colors.HexColor("#e2e8f0")), ("ALIGN", (0,0), (-1,-1), "CENTER"), ("VALIGN", (0,0), (-1,-1), "MIDDLE"), ("TOPPADDING", (0,0), (-1,-1), 6), ("BOTTOMPADDING", (0,0), (-1,-1), 6)]))
+    story.extend([summary, Spacer(1, 7*mm)])
+    data = [[p("نوع التحويل", head_style), p("المبلغ الليبي", head_style), p("سعر الصرف", head_style), p("المبلغ المصري", head_style), p("المستلم", head_style), p("المرسل", head_style), p("التاريخ", head_style), p("رقم الحوالة", head_style)]]
     for row in group["rows"]:
         data.append([p(row.transfer_type.Transfer_type if row.transfer_type else "-"), p(f"{row.transfer_amount or 0:,.3f}", num_style), p(f"{row.exchange_rate or 0:,.3f}", num_style), p(f"{row.transfered_amount or 0:,.3f}", num_style), p(row.receiver_name or "-"), p(report_sender), p(row.date, num_style), p(row.order_number or row.id, num_style)])
-    data.append([p("الإجمالي", head_style), p(f"{sum(r.transfer_amount or 0 for r in group['rows']):,.3f}", head_style), p("", head_style), p(f"{sum(r.transfered_amount or 0 for r in group['rows']):,.3f}", head_style), p(f"عدد الحوالات: {len(group['rows'])}", head_style), p("", head_style), p("", head_style), p("", head_style)])
-    table = Table(data, repeatRows=1, colWidths=[25*mm, 28*mm, 22*mm, 30*mm, 45*mm, 45*mm, 28*mm, 30*mm])
-    table.setStyle(TableStyle([("BACKGROUND", (0,0), (-1,0), colors.HexColor("#2563eb")), ("BACKGROUND", (0,-1), (-1,-1), colors.HexColor("#059669")), ("GRID", (0,0), (-1,-1), .5, colors.HexColor("#cbd5e1")), ("VALIGN", (0,0), (-1,-1), "MIDDLE"), ("ROWBACKGROUNDS", (0,1), (-1,-2), [colors.white, colors.HexColor("#f8fafc")]), ("TOPPADDING", (0,0), (-1,-1), 8), ("BOTTOMPADDING", (0,0), (-1,-1), 8)]))
+    data.append([p("الإجمالي", head_style), p(f"{total_lyd:,.3f}", head_style), p("—", head_style), p(f"{total_egp:,.3f}", head_style), p(f"{len(group['rows'])} حوالة", head_style), p("", head_style), p("", head_style), p("", head_style)])
+    table = Table(data, repeatRows=1, colWidths=[28*mm, 31*mm, 25*mm, 34*mm, 43*mm, 58*mm, 29*mm, 34*mm])
+    table.setStyle(TableStyle([("BACKGROUND", (0,0), (-1,0), colors.HexColor("#12355b")), ("BACKGROUND", (0,-1), (-1,-1), colors.HexColor("#0f766e")), ("GRID", (0,0), (-1,-1), .45, colors.HexColor("#cbd5e1")), ("VALIGN", (0,0), (-1,-1), "MIDDLE"), ("ROWBACKGROUNDS", (0,1), (-1,-2), [colors.white, colors.HexColor("#f8fafc")]), ("TOPPADDING", (0,0), (-1,-1), 8), ("BOTTOMPADDING", (0,0), (-1,-1), 8)]))
     story.append(table)
     doc.build(story)
     safe_name = re.sub(r'[\\/:*?"<>|]+', "_", group["name"]).strip() or "العربي"
