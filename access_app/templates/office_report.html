@@ -13,12 +13,12 @@
 @media print {
   @page { size: A4 landscape; margin: 5mm; }
   body { padding:0; margin:0; background:#fff; }
-  .report { width:100%; max-width:none; min-height:0; box-shadow:none; border:none; }
+  .report { width:100%; max-width:none; min-height:200mm; display:flex; flex-direction:column; box-shadow:none; border:none; }
   .header { min-height:31mm; padding:4mm 8mm; border-bottom-width:3px; }
   .brand h1 { font-size:28px; } .brand p { font-size:15px; }
   .logo { width:72px; height:72px; font-size:25px; } .logo img { width:64px; height:64px; }
   .report-type { padding:6px; font-size:15px; } .report-type span { font-size:13px; }
-  .content { padding:10px 12px 12px; }
+  .content { flex:1; display:flex; flex-direction:column; padding:10px 12px 12px; }
   .title { margin-bottom:8px; } .title h2 { font-size:20px; padding:4px 20px; }
   .period { font-size:12px; margin-top:4px; }
   .summary { gap:10px; margin:10px 0; } .summary-label { padding:5px; font-size:12px; }
@@ -26,7 +26,7 @@
   .table-wrapper { overflow:visible; margin-top:10px; }
   table { font-size:10px; } thead { display:table-header-group; } tr { page-break-inside:avoid; break-inside:avoid; } th,td { padding:5px 4px; }
   .total-row td { padding:6px 4px; font-size:12px; }
-  .footer { margin-top:10px; gap:10px; page-break-inside:avoid; break-inside:avoid; }
+  .footer { margin-top:auto; padding-top:10px; gap:10px; page-break-inside:avoid; break-inside:avoid; }
   .signature { min-height:48px; padding:8px 5px; } .signature small { margin-top:5px; }
   .seal { width:68px; height:68px; font-size:12px; }
   .bottom { height:10px; margin-top:8px; }
