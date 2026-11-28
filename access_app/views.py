@@ -2086,7 +2086,7 @@ def export_office_pdf(request):
         text = str(value or "")
         return get_display(arabic_reshaper.reshape(text)) if font_path else text
     buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=landscape(A4), rightMargin=14*mm, leftMargin=14*mm, topMargin=13*mm, bottomMargin=13*mm)
+    doc = SimpleDocTemplate(buffer, pagesize=landscape(A4), rightMargin=14*mm, leftMargin=14*mm, topMargin=42*mm, bottomMargin=22*mm)
     styles = getSampleStyleSheet()
     company_style = ParagraphStyle("officeCompany", parent=styles["Title"], fontName=font_name, alignment=TA_CENTER, fontSize=13, leading=18, textColor=colors.HexColor("#64748b"))
     title = ParagraphStyle("officeTitle", parent=styles["Title"], fontName=font_name, alignment=TA_CENTER, fontSize=22, leading=29, textColor=colors.HexColor("#12355b"), spaceAfter=3)
@@ -2094,14 +2094,40 @@ def export_office_pdf(request):
     head_style = ParagraphStyle("officeHead", parent=normal, alignment=TA_CENTER, fontSize=9.5, leading=13, textColor=colors.white)
     cell_style = ParagraphStyle("officeCell", parent=normal, alignment=TA_RIGHT, fontSize=9.2, leading=13)
     num_style = ParagraphStyle("officeNum", parent=cell_style, alignment=TA_CENTER)
-    summary_label = ParagraphStyle("officeSummaryLabel", parent=normal, fontName=font_name, fontSize=8.5, leading=12, textColor=colors.HexColor("#64748b"))
+    summary_label = ParagraphStyle("officeSummaryLabel", parent=normal, fontName=font_name, fontSize=8.5, leading=12, textColor=colors.white)
     summary_value = ParagraphStyle("officeSummaryValue", parent=normal, fontName=font_name, fontSize=13, leading=18, textColor=colors.HexColor("#12355b"))
-    story = [
-        Paragraph(ar("شركة العربي للحوالات المالية"), company_style),
-        Paragraph(ar(f"تقرير حوالات مكتب {group['name']}"), title),
-        Paragraph(ar(f"الفترة: {date_from} — {date_to}"), normal),
-        Spacer(1, 5*mm),
-    ]
+    def on_page(canvas, document):
+        width, height = landscape(A4)
+        green = colors.HexColor("#003c32")
+        dark_green = colors.HexColor("#002d26")
+        gold = colors.HexColor("#d6a62b")
+        cream = colors.HexColor("#fbfaf5")
+        canvas.saveState()
+        canvas.setFillColor(cream)
+        canvas.rect(0, 0, width, height, fill=1, stroke=0)
+        canvas.setFillColor(green)
+        canvas.rect(0, height - 39*mm, width, 39*mm, fill=1, stroke=0)
+        canvas.setStrokeColor(gold)
+        canvas.setLineWidth(1.3)
+        canvas.line(12*mm, height - 40*mm, width - 12*mm, height - 40*mm)
+        canvas.line(12*mm, height - 42*mm, width - 12*mm, height - 42*mm)
+        canvas.setFillColor(gold)
+        canvas.setFont(font_name, 22)
+        canvas.drawCentredString(width / 2, height - 17*mm, ar("شركة العربي"))
+        canvas.setFont(font_name, 12)
+        canvas.drawCentredString(width / 2, height - 26*mm, ar("للحوالات المالية"))
+        canvas.setFillColor(dark_green)
+        canvas.rect(0, 0, width, 11*mm, fill=1, stroke=0)
+        canvas.setStrokeColor(gold)
+        canvas.line(0, 11*mm, width, 11*mm)
+        canvas.setFillColor(colors.HexColor("#f7d774"))
+        canvas.setFont(font_name, 8)
+        canvas.drawCentredString(width / 2, 4*mm, ar("تقرير رسمي — شركة العربي للحوالات المالية"))
+        canvas.restoreState()
+
+    title_banner = Table([[Paragraph(ar(f"تقرير حوالات مكتب {group['name']}"), title)]], colWidths=[235*mm])
+    title_banner.setStyle(TableStyle([("BACKGROUND", (0,0), (-1,-1), colors.HexColor("#f2d37c")), ("BOX", (0,0), (-1,-1), 1.2, colors.HexColor("#b88718")), ("VALIGN", (0,0), (-1,-1), "MIDDLE"), ("TOPPADDING", (0,0), (-1,-1), 4), ("BOTTOMPADDING", (0,0), (-1,-1), 4)]))
+    story = [title_banner, Paragraph(ar(f"الفترة: {date_from} — {date_to}"), normal), Spacer(1, 4*mm)]
     p = lambda value, style=cell_style: Paragraph(ar(value), style)
     report_sender = "شركة العربي للحوالات المالية"
     total_egp = sum(r.transfered_amount or 0 for r in group["rows"])
@@ -2110,7 +2136,7 @@ def export_office_pdf(request):
         [Paragraph(ar("عدد الحوالات"), summary_label), Paragraph(ar("إجمالي المبلغ المصري"), summary_label), Paragraph(ar("إجمالي المبلغ الليبي"), summary_label)],
         [Paragraph(ar(len(group["rows"])), summary_value), Paragraph(ar(f"{total_egp:,.3f} ج.م"), summary_value), Paragraph(ar(f"{total_lyd:,.3f} د.ل"), summary_value)],
     ], colWidths=[70*mm, 70*mm, 70*mm])
-    summary.setStyle(TableStyle([("BACKGROUND", (0,0), (-1,-1), colors.HexColor("#f1f5f9")), ("BOX", (0,0), (-1,-1), .7, colors.HexColor("#cbd5e1")), ("INNERGRID", (0,0), (-1,-1), .5, colors.HexColor("#e2e8f0")), ("ALIGN", (0,0), (-1,-1), "CENTER"), ("VALIGN", (0,0), (-1,-1), "MIDDLE"), ("TOPPADDING", (0,0), (-1,-1), 6), ("BOTTOMPADDING", (0,0), (-1,-1), 6)]))
+    summary.setStyle(TableStyle([("BACKGROUND", (0,0), (-1,0), colors.HexColor("#003c32")), ("BACKGROUND", (0,1), (-1,1), colors.HexColor("#fff8df")), ("BOX", (0,0), (-1,-1), 1, colors.HexColor("#d6a62b")), ("INNERGRID", (0,0), (-1,-1), .6, colors.HexColor("#d6a62b")), ("ALIGN", (0,0), (-1,-1), "CENTER"), ("VALIGN", (0,0), (-1,-1), "MIDDLE"), ("TOPPADDING", (0,0), (-1,-1), 6), ("BOTTOMPADDING", (0,0), (-1,-1), 6)]))
     story.extend([summary, Spacer(1, 7*mm)])
     data = [[p("نوع التحويل", head_style), p("المبلغ الليبي", head_style), p("سعر الصرف", head_style), p("المبلغ المصري", head_style), p("المستلم", head_style), p("المرسل", head_style), p("التاريخ", head_style), p("رقم الحوالة", head_style)]]
     for row in group["rows"]:
@@ -2120,7 +2146,7 @@ def export_office_pdf(request):
     table = Table(data, repeatRows=1, colWidths=[28*mm, 31*mm, 25*mm, 34*mm, 43*mm, 58*mm, 29*mm, 34*mm])
     table.setStyle(TableStyle([("BACKGROUND", (0,0), (-1,0), colors.HexColor("#12355b")), ("BACKGROUND", (0,-1), (-1,-1), colors.HexColor("#0f766e")), ("GRID", (0,0), (-1,-1), .45, colors.HexColor("#cbd5e1")), ("VALIGN", (0,0), (-1,-1), "MIDDLE"), ("ROWBACKGROUNDS", (0,1), (-1,-2), [colors.white, colors.HexColor("#f8fafc")]), ("TOPPADDING", (0,0), (-1,-1), 8), ("BOTTOMPADDING", (0,0), (-1,-1), 8)]))
     story.append(table)
-    doc.build(story)
+    doc.build(story, onFirstPage=on_page, onLaterPages=on_page)
     safe_name = re.sub(r'[\\/:*?"<>|]+', "_", group["name"]).strip() or "العربي"
     filename = f"تقرير_{safe_name}_من_{date_from}_الى_{date_to}.pdf"
     response = HttpResponse(buffer.getvalue(), content_type="application/pdf")
