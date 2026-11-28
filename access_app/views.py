@@ -2114,7 +2114,8 @@ def export_office_pdf(request):
     story.extend([summary, Spacer(1, 7*mm)])
     data = [[p("نوع التحويل", head_style), p("المبلغ الليبي", head_style), p("سعر الصرف", head_style), p("المبلغ المصري", head_style), p("المستلم", head_style), p("المرسل", head_style), p("التاريخ", head_style), p("رقم الحوالة", head_style)]]
     for row in group["rows"]:
-        data.append([p(row.transfer_type.Transfer_type if row.transfer_type else "-"), p(f"{row.transfer_amount or 0:,.3f}", num_style), p(f"{row.exchange_rate or 0:,.3f}", num_style), p(f"{row.transfered_amount or 0:,.3f}", num_style), p(row.receiver_name or "-"), p(report_sender), p(row.date, num_style), p(row.order_number or row.id, num_style)])
+        receiver_cell = [p(row.receiver_name or "-"), p(row.receiver_tele or "-", num_style)]
+        data.append([p(row.transfer_type.Transfer_type if row.transfer_type else "-"), p(f"{row.transfer_amount or 0:,.3f}", num_style), p(f"{row.exchange_rate or 0:,.3f}", num_style), p(f"{row.transfered_amount or 0:,.3f}", num_style), receiver_cell, p(report_sender), p(row.date, num_style), p(row.order_number or row.id, num_style)])
     data.append([p("الإجمالي", head_style), p(f"{total_lyd:,.3f}", head_style), p("—", head_style), p(f"{total_egp:,.3f}", head_style), p(f"{len(group['rows'])} حوالة", head_style), p("", head_style), p("", head_style), p("", head_style)])
     table = Table(data, repeatRows=1, colWidths=[28*mm, 31*mm, 25*mm, 34*mm, 43*mm, 58*mm, 29*mm, 34*mm])
     table.setStyle(TableStyle([("BACKGROUND", (0,0), (-1,0), colors.HexColor("#12355b")), ("BACKGROUND", (0,-1), (-1,-1), colors.HexColor("#0f766e")), ("GRID", (0,0), (-1,-1), .45, colors.HexColor("#cbd5e1")), ("VALIGN", (0,0), (-1,-1), "MIDDLE"), ("ROWBACKGROUNDS", (0,1), (-1,-2), [colors.white, colors.HexColor("#f8fafc")]), ("TOPPADDING", (0,0), (-1,-1), 8), ("BOTTOMPADDING", (0,0), (-1,-1), 8)]))
