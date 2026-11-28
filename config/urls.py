@@ -33,6 +33,7 @@ urlpatterns = [
     path('whatsapp/export/', views.export_transfers_excel, name='export_transfers'),
     path('whatsapp/export-offices/', views.export_office_transfer_reports, name='export_office_reports'),
     path('whatsapp/office-pdf-batch/', views.office_pdf_batch, name='office_pdf_batch'),
+    path('whatsapp/office-report/', views.office_report, name='office_report'),
     path('whatsapp/office-pdf/', views.export_office_pdf, name='export_office_pdf'),
     path('whatsapp/import-excel/', views.import_transfers_excel, name='import_transfers_excel'),
     path('capital/import/', views.import_balance, name='import_balance'),

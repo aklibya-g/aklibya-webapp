@@ -11,6 +11,7 @@ from calendar import monthrange
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from django.shortcuts import render, redirect, get_object_or_404
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.contrib import messages
 from django.db import models, transaction
@@ -2055,12 +2056,70 @@ def office_pdf_batch(request):
     for office_name, group in grouped.items():
         query = dict(params)
         query["office_name"] = office_name
-        links.append({"name": group["name"], "count": len(group["rows"]), "url": reverse("export_office_pdf") + "?" + urlencode(query)})
+        links.append({"name": group["name"], "count": len(group["rows"]), "url": reverse("office_report") + "?" + urlencode(query)})
     return render(request, "office_pdf_batch.html", {"links": links, "date_from": date_from, "date_to": date_to})
+
+
+def _office_report_context(request, pdf=False):
+    grouped, date_from, date_to = _office_pdf_rows(request)
+    office_name = request.GET.get("office_name", "").strip()
+    group = grouped.get(office_name)
+    if not group:
+        return None
+    rows = group["rows"]
+    logo_src = ""
+    try:
+        setting = SystemSetting.get()
+        if setting.company_logo:
+            if pdf:
+                from pathlib import Path
+                logo_src = Path(setting.company_logo.path).resolve().as_uri()
+            else:
+                logo_src = setting.company_logo.url
+    except Exception:
+        pass
+    query = {key: request.GET.get(key, "") for key in ("date_from", "date_to", "year", "month_from", "month_to", "office_name") if request.GET.get(key, "")}
+    return {
+        "office_name": group["name"], "date_from": date_from, "date_to": date_to,
+        "rows": rows, "count": len(rows),
+        "total_egp": sum(row.transfered_amount or 0 for row in rows),
+        "total_lyd": sum(row.transfer_amount or 0 for row in rows),
+        "logo_src": logo_src, "pdf_url": reverse("export_office_pdf") + "?" + urlencode(query),
+    }
+
+
+@login_required_custom
+def office_report(request):
+    context = _office_report_context(request)
+    if not context:
+        return HttpResponse("لا توجد حوالات لهذا المكتب في الفترة المحددة.", status=404, content_type="text/plain; charset=utf-8")
+    return render(request, "office_report.html", context)
 
 
 @login_required_custom
 def export_office_pdf(request):
+    # The HTML/CSS report is rendered by wkhtmltopdf on the production server,
+    # preserving the RTL layout, colors, repeated table header, and print CSS.
+    html_context = _office_report_context(request, pdf=True)
+    if html_context:
+        html = render_to_string("office_report.html", {**html_context, "is_pdf": True})
+        import tempfile
+        with tempfile.TemporaryDirectory() as temp_dir:
+            html_path = os.path.join(temp_dir, "office_report.html")
+            pdf_path = os.path.join(temp_dir, "office_report.pdf")
+            with open(html_path, "w", encoding="utf-8") as html_file:
+                html_file.write(html)
+            command = ["wkhtmltopdf", "--enable-local-file-access", "--print-media-type", "--quiet", html_path, pdf_path]
+            result = subprocess.run(command, capture_output=True, timeout=60)
+            if result.returncode == 0 and os.path.exists(pdf_path):
+                with open(pdf_path, "rb") as pdf_file:
+                    content = pdf_file.read()
+                safe_name = re.sub(r'[\\/:*?"<>|]+', "_", html_context["office_name"]).strip() or "العربي"
+                filename = f"تقرير_{safe_name}_من_{html_context['date_from']}_الى_{html_context['date_to']}.pdf"
+                response = HttpResponse(content, content_type="application/pdf")
+                response["Content-Disposition"] = f"attachment; filename*=UTF-8''{quote(filename)}"
+                return response
+    # Keep the existing ReportLab implementation as a local fallback.
     from reportlab.lib import colors
     from reportlab.lib.enums import TA_CENTER, TA_RIGHT
     from reportlab.lib.pagesizes import A4, landscape
