@@ -842,7 +842,7 @@ def transactions(request):
         "selected_month_to": month_to,
         "selected_office": office_id,
         "offices": OfficeName.objects.all().order_by("office_name"),
-        "show_office": bool(office_id),
+        "show_office": True,
         "total_egp": total_egp_val,
         "total_lyd": total_lyd_val,
         "avg_rate": avg_rate,

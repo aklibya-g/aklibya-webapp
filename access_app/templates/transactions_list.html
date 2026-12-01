@@ -154,7 +154,7 @@ body.transactions-loading .main-area{visibility:hidden}
                         <th>السعر</th>
                         <th>ليبي</th>
                         <th>النوع</th>
-                        {% if show_office %}<th>المكتب</th>{% endif %}
+                        <th>المكتب</th>
                         <th>ملاحظات</th>
                         <th>إجراءات</th>
                     </tr>
@@ -171,7 +171,7 @@ body.transactions-loading .main-area{visibility:hidden}
                         <td>{{ t.exchange_rate|floatformat:"-3u" }}</td>
                         <td>{{ t.transfer_amount|fmt }}</td>
                         <td>{{ t.transfer_type.Transfer_type|default:"-" }}</td>
-                        {% if show_office %}<td style="font-weight:700;color:#b45309">{{ t.office_name.office_name|default:"العربي" }}</td>{% endif %}
+                        <td style="font-weight:700;color:#b45309">{{ t.office_name.office_name|default:"العربي" }}</td>
                         <td>{{ t.remarks|truncatechars:16|default:"" }}</td>
                         <td onclick="event.stopPropagation()">
                             <div class="d-flex gap-1">
@@ -184,7 +184,7 @@ body.transactions-loading .main-area{visibility:hidden}
                         </td>
                     </tr>
                     {% empty %}
-                    <tr><td colspan="{% if show_office %}12{% else %}11{% endif %}" class="text-center text-muted">لا توجد حوالات</td></tr>
+                    <tr><td colspan="12" class="text-center text-muted">لا توجد حوالات</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
@@ -290,7 +290,7 @@ function printPage() {
     html += '<div class="stat-box"><div class="label">متوسط السعر</div><div class="val">' + avgRate + '</div></div>';
     html += '</div>';
 
-    html += '<table><thead><tr><th>#</th><th>كود الحوالة</th><th>التاريخ</th><th>المرسل</th><th>المستلم</th><th>المبلغ مصري</th><th>سعر الصرف</th><th>المبلغ ليبي</th><th>نوع الاستلام</th></tr></thead><tbody>';
+    html += '<table><thead><tr><th>#</th><th>كود الحوالة</th><th>التاريخ</th><th>المرسل</th><th>المستلم</th><th>المبلغ مصري</th><th>سعر الصرف</th><th>المبلغ ليبي</th><th>نوع الاستلام</th><th>المكتب</th></tr></thead><tbody>';
 
     var idx = 1;
     var sumEGP = 0, sumLYD = 0;
@@ -309,12 +309,13 @@ function printPage() {
             html += '<td style="font-weight:800;color:#0f766e">' + cells[5].textContent + '</td>';
             html += '<td>' + cells[6].textContent + '</td>';
             html += '<td style="font-weight:800;color:#1e40af">' + cells[7].textContent + '</td>';
-            html += '<td>' + cells[8].textContent + '</td></tr>';
+            html += '<td>' + cells[8].textContent + '</td>';
+            html += '<td style="font-weight:700;color:#b45309">' + cells[9].textContent + '</td></tr>';
             idx++;
         }
     });
     
-    html += '</tbody><tfoot><tr class="total-row"><td colspan="5" style="font-weight:900">الإجمالي</td><td style="font-weight:900;color:#0f766e;font-size:11pt">' + sumEGP.toLocaleString('en',{minimumFractionDigits:0,maximumFractionDigits:3}) + '</td><td>-</td><td style="font-weight:900;color:#1e40af;font-size:11pt">' + sumLYD.toLocaleString('en',{minimumFractionDigits:0,maximumFractionDigits:3}) + '</td><td></td></tr></tfoot></table>';
+    html += '</tbody><tfoot><tr class="total-row"><td colspan="5" style="font-weight:900">الإجمالي</td><td style="font-weight:900;color:#0f766e;font-size:11pt">' + sumEGP.toLocaleString('en',{minimumFractionDigits:0,maximumFractionDigits:3}) + '</td><td>-</td><td style="font-weight:900;color:#1e40af;font-size:11pt">' + sumLYD.toLocaleString('en',{minimumFractionDigits:0,maximumFractionDigits:3}) + '</td><td></td><td></td></tr></tfoot></table>';
     
     html += '<div class="footer">{{ company_settings.company_name|default:"شركة العربي للحوالات المالية" }} — طباعة: ' + new Date().toLocaleString('ar-LY') + '</div>';
     html += '<div style="text-align:center" id="printBtnWrap"><button class="btn-print" onclick="window.print()" style="display:none">طباعة</button></div>';
