@@ -38,7 +38,7 @@ def detect_beneficiary_office(lines, raw_lines=None):
         if is_header_line(first_line) and ":" in first_line:
             first_line = first_line.rsplit(":", 1)[-1].strip()
         method_match = re.match(
-            r"^(فودافون|فادفون|فدفون|انستا\s*باي|تحويل\s*بنكي|كاش|صك)\s*(.*)$",
+            r"^(فودافون|فادفون|فدفون|انستا\s*باي|انستاباي|انستا|أنستا|تحويل\s*بنكي|البريد|اونلاين|الأسكندرية|الاسكندرية|القاهرة|كاش|صك)\s*(.*)$",
             first_line,
         )
         if not method_match:
@@ -114,6 +114,34 @@ def _parse_number(raw_str):
         return float(raw_str)
     except ValueError:
         return None
+
+
+def _detect_transfer_type(line):
+    """Detect the payment method written in the WhatsApp header, in order."""
+    text = clean_emoji(str(line or "")).strip()
+    if ":" in text and is_header_line(text):
+        text = text.rsplit(":", 1)[-1].strip()
+    normalized = re.sub(r"\s+", " ", text)
+    lookup = normalized.replace("أ", "ا").replace("إ", "ا")
+    if re.search(r"فودافون\s*كاش|فادفون\s*كاش|فدفون\s*كاش", normalized):
+        return "فودافون كاش"
+    if re.search(r"فودافون|فادفون|فدفون", normalized):
+        return "فودافون"
+    if re.search(r"أنستا|انستا|أنستاباي|انستاباي", normalized):
+        return "انستا باي"
+    if "تحويل بنكي" in normalized or "بنكي" in normalized:
+        return "تحويل بنكي"
+    if "البريد" in normalized:
+        return "البريد"
+    if "اونلاين" in normalized or "online" in normalized.lower():
+        return "اونلاين"
+    if "صك" in normalized:
+        return "صك"
+    if re.search(r"(^|\s)كاش($|\s)", normalized):
+        return "كاش"
+    if re.search(r"الأسكندرية|الاسكندرية|القاهرة", normalized):
+        return "الأسكندرية" if "اسكندرية" in lookup else "القاهرة"
+    return ""
 
 
 def extract_egp_from_line(line):
@@ -301,10 +329,13 @@ def parse_whatsapp_block(block, block_raw=None):
     for idx, line in enumerate(lines):
         orig = raw_lines[idx] if idx < len(raw_lines) else line
 
-        if _is_name_line(line) or _is_location_line(line):
+        if (not is_header_line(line)) and (_is_name_line(line) or _is_location_line(line)):
             continue
 
         if is_header_line(line):
+            detected_type = _detect_transfer_type(orig)
+            if detected_type:
+                transfer_type = detected_type
             egp = extract_egp_from_line(line)
             if egp and amount_egp is None:
                 amount_egp = egp
@@ -380,6 +411,10 @@ def parse_whatsapp_block(block, block_raw=None):
             continue
 
         if not transfer_type:
+            detected_type = _detect_transfer_type(line)
+            if detected_type:
+                transfer_type = detected_type
+                continue
             for tt in TRANSFER_TYPES:
                 if tt in line:
                     transfer_type = tt
@@ -472,7 +507,7 @@ def parse_whatsapp_block(block, block_raw=None):
         if amount_egp and phone:
             return {
                 "receiver_tele": phone or "",
-                "transfer_type": transfer_type or "كاش",
+                "transfer_type": transfer_type or "",
                 "amount_egp": amount_egp,
                 "exchange_rate": 0,
                 "amount_lyd": 0,
@@ -483,7 +518,7 @@ def parse_whatsapp_block(block, block_raw=None):
 
     return {
         "receiver_tele": phone or "",
-        "transfer_type": transfer_type or "كاش",
+        "transfer_type": transfer_type or "",
         "amount_egp": amount_egp,
         "exchange_rate": rate,
         "amount_lyd": round(amount_egp / rate, 2),

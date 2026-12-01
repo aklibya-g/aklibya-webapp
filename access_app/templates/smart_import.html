@@ -78,6 +78,7 @@
 /* Rate filled highlight */
 .rate-filled{background:linear-gradient(90deg,#fff1f2,#fecdd3);border-left:3px solid #dc2626}
 .office-unrecognized{background:#fff1f2!important;border-right:4px solid #dc2626!important}
+.type-uncertain{background:#fff7ed!important;border-right:4px solid #f59e0b!important;color:#9a3412}
 
 @media(max-width:992px){.si-settings{flex-direction:column;align-items:stretch}}
 </style>
@@ -583,11 +584,12 @@ function showPreview() {
         var rowClasses = [];
         if (r._rateFilled) rowClasses.push('rate-filled');
         if (r.office_unrecognized) rowClasses.push('office-unrecognized');
+        if (isTr && !r.transfer_type) rowClasses.push('type-uncertain');
         var rowBg = rowClasses.length ? 'class="' + rowClasses.join(' ') + '"' : '';
         html += '<tr ' + rowBg + '><td class="num-col">' + (i + 1) + '</td>';
         if (isTr) {
             html += '<td class="phone-col" dir="ltr" style="font-weight:700">' + (r.receiver_tele || '-') + '</td>';
-            html += '<td class="type-col">' + (r.transfer_type || 'كاش') + '</td>';
+            html += '<td class="type-col">' + (r.transfer_type || '⚠ غير محدد') + '</td>';
             html += '<td class="office-col" style="font-weight:700;color:' + (r.office_unrecognized ? '#dc2626' : '#d97706') + '">' + (r.office_unrecognized ? 'غير معروف' : (r.office_name || 'العربي')) + '</td>';
             html += '<td class="egp-col" style="color:var(--primary)">' + fmt(r.amount_egp) + '</td>';
             if (r._rateFilled) {
@@ -645,7 +647,7 @@ function editRow(idx) {
     var fields = '';
     if (isTr) {
         fields += '<div class="mb-3"><label class="si-label">رقم المحمول</label><input type="text" id="sePhone" value="' + (r.receiver_tele || '') + '" dir="ltr" class="si-input"></div>';
-        fields += '<div class="mb-3"><label class="si-label">نوع التحويل</label><select id="seType" class="si-select"><option' + (r.transfer_type === 'كاش' ? ' selected' : '') + '>كاش</option><option' + (r.transfer_type === 'فودافون كاش' ? ' selected' : '') + '>فودافون كاش</option><option' + (r.transfer_type === 'انستا باي' ? ' selected' : '') + '>انستا باي</option><option' + (r.transfer_type === 'تحويل بنكي' ? ' selected' : '') + '>تحويل بنكي</option><option' + (r.transfer_type === 'صك' ? ' selected' : '') + '>صك</option></select></div>';
+        fields += '<div class="mb-3"><label class="si-label">نوع التحويل</label><select id="seType" class="si-select"><option value="">⚠ اختر النوع</option><option' + (r.transfer_type === 'فودافون' ? ' selected' : '') + '>فودافون</option><option' + (r.transfer_type === 'فودافون كاش' ? ' selected' : '') + '>فودافون كاش</option><option' + (r.transfer_type === 'انستا باي' ? ' selected' : '') + '>انستا باي</option><option' + (r.transfer_type === 'تحويل بنكي' ? ' selected' : '') + '>تحويل بنكي</option><option' + (r.transfer_type === 'البريد' ? ' selected' : '') + '>البريد</option><option' + (r.transfer_type === 'اونلاين' ? ' selected' : '') + '>اونلاين</option><option' + (r.transfer_type === 'الأسكندرية' ? ' selected' : '') + '>الأسكندرية</option><option' + (r.transfer_type === 'القاهرة' ? ' selected' : '') + '>القاهرة</option><option' + (r.transfer_type === 'كاش' ? ' selected' : '') + '>كاش</option><option' + (r.transfer_type === 'صك' ? ' selected' : '') + '>صك</option></select></div>';
         fields += '<div class="mb-3"><label class="si-label">المكتب</label><input type="text" id="seOffice" value="' + (r.office_unrecognized ? '' : (r.office_name || 'العربي')) + '" class="si-input"></div>';
         fields += '<div class="mb-3"><label class="si-label">المبلغ مصري</label><input type="number" id="seEgp" value="' + (r.amount_egp || '') + '" step="0.01" class="si-input" oninput="calcLyd()"></div>';
         fields += '<div class="mb-3"><label class="si-label">سعر الصرف</label><input type="number" id="seRate" value="' + (r.exchange_rate || '') + '" step="0.01" class="si-input" oninput="calcLyd()"></div>';
@@ -718,6 +720,13 @@ function confirmImport() {
     if (!date) { alert('الرجاء اختيار التاريخ'); return; }
 
     var isTr = smartType === 'transfer';
+    if (isTr) {
+        var uncertain = smartResults.filter(function(r) { return !String(r.transfer_type || '').trim(); });
+        if (uncertain.length) {
+            alert('يوجد ' + uncertain.length + ' حوالة لم يتم تحديد نوعها. راجع الصفوف البرتقالية واختر النوع قبل الإدخال.');
+            return;
+        }
+    }
     var resultsToSend = JSON.parse(JSON.stringify(smartResults));
     if (isTr && document.getElementById('siPrevRate').checked) fillMissingRates(resultsToSend);
     window._resultsToSend = resultsToSend;

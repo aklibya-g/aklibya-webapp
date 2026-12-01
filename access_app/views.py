@@ -1386,6 +1386,12 @@ def import_whatsapp(request):
             messages.error(request, "لم يتم التعرف على أي حوالة صالحة. تأكد من تنسيق النص.")
         else:
             if "confirm" in request.POST:
+                missing_types = [item for item in parsed if not str(item.get("transfer_type") or "").strip()]
+                if missing_types:
+                    messages.error(request, f"⚠️ توجد {len(missing_types)} حوالة بدون نوع تحويل. حدّد النوع في الاستيراد الذكي قبل الإدخال.")
+                    if request.POST.get("return_to") == "smart_import":
+                        return redirect("smart_import")
+                    return redirect("import_whatsapp")
                 sender_client_id = request.POST.get("client_id")
                 if sender_client_id:
                     ahmed = ClientBalance.objects.filter(id=sender_client_id).first()
@@ -1408,7 +1414,7 @@ def import_whatsapp(request):
                             ahmed.lyd_balance += amount_lyd
                             ahmed.save()
 
-                        tt_name = item.get("transfer_type", "كاش")
+                        tt_name = str(item.get("transfer_type") or "").strip()
                         tt, _ = TransferType.objects.get_or_create(Transfer_type=tt_name)
                         office_label = str(item.get("office_name") or "").strip()
                         office_obj = None
@@ -3959,7 +3965,7 @@ def api_smart_detect(request):
         for item in parsed:
             results.append({
                 "receiver_tele": item.get("receiver_tele", ""),
-                "transfer_type": item.get("transfer_type", "كاش"),
+                "transfer_type": item.get("transfer_type", ""),
                 "amount_egp": item.get("amount_egp", 0),
                 "exchange_rate": item.get("exchange_rate", 0),
                 "amount_lyd": item.get("amount_lyd", 0),
@@ -4111,7 +4117,7 @@ def api_extension_receive(request):
                     item["amount_lyd"] = round(item["amount_egp"] / last_rate, 2)
         results = [{
             "receiver_tele": i.get("receiver_tele",""),
-            "transfer_type": i.get("transfer_type","كاش"),
+            "transfer_type": i.get("transfer_type", ""),
             "amount_egp": i.get("amount_egp",0),
             "exchange_rate": i.get("exchange_rate",0),
             "amount_lyd": i.get("amount_lyd",0),
