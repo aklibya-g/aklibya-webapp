@@ -21,7 +21,7 @@ def detect_beneficiary_office(lines, raw_lines=None):
     # prefix, so check the managed office names before looking for that prefix.
     for raw_line in source:
         cleaned_line = clean_emoji(str(raw_line or "").strip())
-        for office_name in KNOWN_OFFICES:
+    for office_name in KNOWN_OFFICES:
             if office_name in cleaned_line:
                 return office_name, False
 
@@ -45,6 +45,10 @@ def detect_beneficiary_office(lines, raw_lines=None):
             continue
         suffix = method_match.group(2).strip()
         suffix = re.sub(r"^كاش\s*", "", suffix).strip()
+        # صك is a transfer method, never an office name.  In messages such
+        # as ``فودافون🔹صك`` the office is intentionally the العربي default.
+        if re.fullmatch(r"صك", suffix):
+            return "العربي", False
         if suffix and re.search(r"[\u0600-\u06ffA-Za-z]", suffix):
             return suffix, False
         return "العربي", False
@@ -123,6 +127,8 @@ def _detect_transfer_type(line):
         text = text.rsplit(":", 1)[-1].strip()
     normalized = re.sub(r"\s+", " ", text)
     lookup = normalized.replace("أ", "ا").replace("إ", "ا")
+    if "صك" in normalized:
+        return "صك"
     if re.search(r"فودافون\s*كاش|فادفون\s*كاش|فدفون\s*كاش", normalized):
         return "فودافون كاش"
     if re.search(r"فودافون|فادفون|فدفون", normalized):
