@@ -36,7 +36,7 @@
 </style>
 </head>
 <body>
-{% if not is_pdf %}<div class="controls"><button type="button" onclick="window.print()">🖨 طباعة التقرير</button><a href="{{ pdf_url }}">⬇ تصدير PDF</a></div>{% endif %}
+{% if not is_pdf %}<div class="controls"><button type="button" onclick="window.print()">🖨 طباعة التقرير</button><button type="button" onclick="downloadPdfAndReturn()" class="pdf-button">⬇ تصدير PDF</button><a href="{{ back_url }}" class="back-button">↩ العودة لتقارير المكاتب</a></div><script>function downloadPdfAndReturn(){var a=document.createElement('a');a.href='{{ pdf_url|escapejs }}';a.download='';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){window.location.href='{{ back_url|escapejs }}';},900);}</script>{% endif %}
 <div class="report">
 <header class="header">
 <div class="report-type">تقرير حوالات<span>مكتب {{ office_name }}</span></div>

@@ -2090,12 +2090,14 @@ def _office_report_context(request, pdf=False):
             from pathlib import Path
             logo_src = Path(static_logo).resolve().as_uri() if pdf else "/static/images/logo.jpeg"
     query = {key: request.GET.get(key, "") for key in ("date_from", "date_to", "year", "month_from", "month_to", "office_name") if request.GET.get(key, "")}
+    batch_query = {key: value for key, value in query.items() if key != "office_name"}
     return {
         "office_name": group["name"], "date_from": date_from, "date_to": date_to,
         "rows": rows, "count": len(rows),
         "total_egp": sum(row.transfered_amount or 0 for row in rows),
         "total_lyd": sum(row.transfer_amount or 0 for row in rows),
         "logo_src": logo_src, "pdf_url": reverse("export_office_pdf") + "?" + urlencode(query),
+        "back_url": reverse("office_pdf_batch") + ("?" + urlencode(batch_query) if batch_query else ""),
     }
 
 
