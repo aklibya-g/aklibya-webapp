@@ -8,12 +8,38 @@
 .office-pdf-link{border:1px solid #dc2626;color:#dc2626;background:#fff;padding:9px 15px;border-radius:9px;text-decoration:none;font-weight:800;transition:all .2s;cursor:pointer}
 .office-pdf-link:hover{background:#fff1f2;transform:translateY(-1px)}
 .office-pdf-link.is-downloading{background:#059669;border-color:#059669;color:#fff;box-shadow:0 0 0 3px rgba(5,150,105,.18)}
+.office-pdf-link.is-downloading:hover{background:#047857;color:#fff}
 </style>
 <div class="stat-card p-4" style="max-width:800px;margin:auto;text-align:center">
  <h5>تقارير PDF مستقلة لكل مكتب</h5>
  <p class="text-muted">الفترة: <strong>{{ date_from }}</strong> إلى <strong>{{ date_to }}</strong></p>
  <p>اضغط على اسم المكتب لتنزيل تقرير PDF الخاص به.</p>
- <div class="office-pdf-links">{% for item in links %}<a class="office-pdf-link" href="{{ item.url }}" onclick="this.classList.add('is-downloading');this.innerHTML='<i class=\'bi bi-check2-circle\'></i> جاري التنزيل {{ item.name }}';" title="تنزيل تقرير {{ item.name }}"><i class="bi bi-file-earmark-pdf"></i> {{ item.name }} ({{ item.count }})</a>{% empty %}<span>لا توجد حوالات في الفترة المحددة.</span>{% endfor %}</div>
+ <div class="office-pdf-links">{% for item in links %}<a class="office-pdf-link" data-office="{{ item.name|escape }}" href="{{ item.url }}" onclick="markOffice(this);" title="تنزيل تقرير {{ item.name }}"><i class="bi bi-file-earmark-pdf"></i> {{ item.name }} ({{ item.count }})</a>{% empty %}<span>لا توجد حوالات في الفترة المحددة.</span>{% endfor %}</div>
  <a class="btn btn-outline-secondary btn-sm" href="{% url 'transactions' %}">العودة للحوالات</a>
 </div>
+<script>
+(function () {
+    var storageKey = 'office-pdf-visited:' + window.location.search;
+    function markOffice(link) {
+        link.classList.add('is-downloading');
+        link.innerHTML = '<i class="bi bi-check2-circle"></i> تم اختيار ' + link.getAttribute('data-office');
+        try {
+            var visited = JSON.parse(localStorage.getItem(storageKey) || '[]');
+            var name = link.getAttribute('data-office');
+            if (visited.indexOf(name) === -1) visited.push(name);
+            localStorage.setItem(storageKey, JSON.stringify(visited));
+        } catch (e) {}
+    }
+    window.markOffice = markOffice;
+    document.querySelectorAll('.office-pdf-link').forEach(function (link) {
+        try {
+            var visited = JSON.parse(localStorage.getItem(storageKey) || '[]');
+            if (visited.indexOf(link.getAttribute('data-office')) !== -1) {
+                link.classList.add('is-downloading');
+                link.innerHTML = '<i class="bi bi-check2-circle"></i> تم اختيار ' + link.getAttribute('data-office');
+            }
+        } catch (e) {}
+    });
+})();
+</script>
 {% endblock %}
