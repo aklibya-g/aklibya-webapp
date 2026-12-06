@@ -299,6 +299,9 @@
             <button type="button" id="undoBtn" class="btn btn-outline-warning btn-sm fw-bold" style="border-radius:8px;display:none" onclick="smartUndo()">
                 <i class="bi bi-arrow-counterclockwise"></i> تراجع
             </button>
+            <button type="button" id="addPreviewBtn" class="btn btn-outline-success btn-sm fw-bold" style="border-radius:8px" onclick="addPreviewRow()">
+                <i class="bi bi-plus-lg"></i> إضافة
+            </button>
             <span id="detectBadgeBottom" class="si-detect si-detect-transfer" style="display:none"></span>
             <span class="si-badge" style="background:#d1fae5;color:#059669"><span id="previewCount">0</span> <span id="previewLabel">عنصر</span></span>
         </div>
@@ -569,6 +572,7 @@ function showPreview() {
     document.getElementById('confirmLabel').textContent = lbl;
 
     var isTr = smartType === 'transfer';
+    document.getElementById('addPreviewBtn').innerHTML = isTr ? '<i class="bi bi-plus-lg"></i> إضافة حوالة' : '<i class="bi bi-plus-lg"></i> إضافة رصيد';
     var head = document.getElementById('previewHead');
     var body = document.getElementById('previewBody');
 
@@ -640,10 +644,10 @@ function fillMissingRates(results) {
 function fmt(v) { return Number(v || 0).toLocaleString('en', {minimumFractionDigits: 0, maximumFractionDigits: 2}); }
 
 function editRow(idx) {
-    var r = smartResults[idx];
+    var r = idx >= 0 ? smartResults[idx] : {};
     document.getElementById('editIdx').value = idx;
     var isTr = smartType === 'transfer';
-    document.getElementById('editModalTitle').textContent = isTr ? 'تعديل الحوالة' : 'تعديل الرصيد';
+    document.getElementById('editModalTitle').textContent = idx < 0 ? (isTr ? 'إضافة حوالة' : 'إضافة رصيد') : (isTr ? 'تعديل الحوالة' : 'تعديل الرصيد');
     var fields = '';
     if (isTr) {
         fields += '<div class="mb-3"><label class="si-label">رقم المحمول</label><input type="text" id="sePhone" value="' + (r.receiver_tele || '') + '" dir="ltr" class="si-input"></div>';
@@ -672,28 +676,46 @@ function calcLyd() {
 
 function saveEdit() {
     var idx = parseInt(document.getElementById('editIdx').value);
-    var old = JSON.parse(JSON.stringify(smartResults[idx]));
+    var isNew = idx < 0;
+    var old = isNew ? null : JSON.parse(JSON.stringify(smartResults[idx]));
     var isTr = smartType === 'transfer';
     if (isTr) {
-        smartResults[idx].receiver_tele = document.getElementById('sePhone').value;
-        smartResults[idx].transfer_type = document.getElementById('seType').value;
-        smartResults[idx].office_name = document.getElementById('seOffice').value.trim() || 'العربي';
-        smartResults[idx].office_unrecognized = false;
-        smartResults[idx].amount_egp = parseFloat(document.getElementById('seEgp').value) || 0;
-        smartResults[idx].exchange_rate = parseFloat(document.getElementById('seRate').value) || 0;
-        smartResults[idx].amount_lyd = parseFloat(document.getElementById('seLyd').value) || 0;
+        if (!document.getElementById('seType').value) { alert('الرجاء اختيار نوع الحوالة'); return; }
+        if (!(parseFloat(document.getElementById('seEgp').value) > 0) || !(parseFloat(document.getElementById('seRate').value) > 0)) { alert('الرجاء إدخال المبلغ وسعر الصرف'); return; }
+        var transfer = {
+            receiver_tele: document.getElementById('sePhone').value.trim(),
+            transfer_type: document.getElementById('seType').value,
+            office_name: document.getElementById('seOffice').value.trim() || 'العربي',
+            office_unrecognized: false,
+            amount_egp: parseFloat(document.getElementById('seEgp').value) || 0,
+            exchange_rate: parseFloat(document.getElementById('seRate').value) || 0,
+            amount_lyd: parseFloat(document.getElementById('seLyd').value) || 0
+        };
+        if (isNew) { smartResults.push(transfer); idx = smartResults.length - 1; }
+        else { smartResults[idx] = transfer; }
     } else {
-        smartResults[idx].egp = parseFloat(document.getElementById('seEgp').value) || 0;
-        smartResults[idx].rate = parseFloat(document.getElementById('seRate').value) || 0;
-        smartResults[idx].lyd = parseFloat(document.getElementById('seLyd').value) || 0;
-        if ('amount_egp' in smartResults[idx]) smartResults[idx].amount_egp = smartResults[idx].egp;
-        if ('exchange_rate' in smartResults[idx]) smartResults[idx].exchange_rate = smartResults[idx].rate;
-        if ('amount_lyd' in smartResults[idx]) smartResults[idx].amount_lyd = smartResults[idx].lyd;
+        if (!(parseFloat(document.getElementById('seEgp').value) > 0) || !(parseFloat(document.getElementById('seRate').value) > 0)) { alert('الرجاء إدخال المبلغ وسعر الصرف'); return; }
+        var balance = {
+            egp: parseFloat(document.getElementById('seEgp').value) || 0,
+            rate: parseFloat(document.getElementById('seRate').value) || 0,
+            lyd: parseFloat(document.getElementById('seLyd').value) || 0
+        };
+        if (isNew) { smartResults.push(balance); idx = smartResults.length - 1; }
+        else {
+            smartResults[idx].egp = balance.egp; smartResults[idx].rate = balance.rate; smartResults[idx].lyd = balance.lyd;
+            if ('amount_egp' in smartResults[idx]) smartResults[idx].amount_egp = balance.egp;
+            if ('exchange_rate' in smartResults[idx]) smartResults[idx].exchange_rate = balance.rate;
+            if ('amount_lyd' in smartResults[idx]) smartResults[idx].amount_lyd = balance.lyd;
+        }
     }
-    smartUndoStack.push({type: 'edit', idx: idx, old: old});
+    smartUndoStack.push({type: isNew ? 'add' : 'edit', idx: idx, old: old});
     document.getElementById('undoBtn').style.display = 'inline-flex';
     bootstrap.Modal.getInstance(document.getElementById('editModal')).hide();
     showPreview();
+}
+
+function addPreviewRow() {
+    editRow(-1);
 }
 
 function removeRow(idx) {
@@ -709,6 +731,7 @@ function smartUndo() {
     if (!smartUndoStack.length) document.getElementById('undoBtn').style.display = 'none';
     if (action.type === 'delete') { smartResults.splice(action.idx, 0, action.old); }
     else if (action.type === 'edit') { smartResults[action.idx] = action.old; }
+    else if (action.type === 'add') { smartResults.splice(action.idx, 1); }
     showPreview();
 }
 
