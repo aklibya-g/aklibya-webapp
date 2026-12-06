@@ -277,7 +277,8 @@ function printPage() {
     html += '.scroll-nav:hover{opacity:1;transform:scale(1.1)}';
     html += '.scroll-top{top:20px;left:20px;background:linear-gradient(135deg,#0f766e,#14b8a6)}';
     html += '.scroll-bottom{bottom:20px;left:20px;background:linear-gradient(135deg,#1e40af,#3b82f6)}';
-    html += '@media print{body{padding:8mm 10mm}.btn-print,.scroll-nav{display:none!important}}';
+     html += '@page{size:A4 landscape;margin:8mm}';
+     html += '@media print{body{padding:0}.btn-print,.scroll-nav{display:none!important}}';
     html += '</style></head><body>';
 
     html += '<div class="header"><img src="' + window.location.origin + '{{ company_logo_url }}" style="width:80px;height:80px;border-radius:50%;object-fit:cover;margin-bottom:8px;border:2px solid #0f766e"><h1>{{ company_settings.company_name|default:"شركة العربي للحوالات المالية" }}</h1><div class="sub">تقرير الحوالات - ' + reportPeriod + (isFiltered ? ' (نتائج الفلتر)' : '') + '</div></div>';
