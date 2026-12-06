@@ -37,8 +37,9 @@ def detect_beneficiary_office(lines, raw_lines=None):
         # "... شعبان صرافه: فودافون الزاجل".
         if is_header_line(first_line) and ":" in first_line:
             first_line = first_line.rsplit(":", 1)[-1].strip()
+        first_line = re.sub(r"^\[Forwarded\]\s*", "", first_line, flags=re.IGNORECASE).strip()
         method_match = re.match(
-            r"^(فودافون|فادفون|فدفون|انستا\s*باي|انستاباي|انستا|أنستا|تحويل\s*بنكي|البريد|اونلاين|الأسكندرية|الاسكندرية|القاهرة|كاش|صك)\s*(.*)$",
+            r"^(فودافون|فادفون|فدفون|انستا\s*(?:باي|بي)|انستاباي|انستا|أنستا|تحويل\s*بنكي|البريد|اون\s*لاين|الأسكندرية|الاسكندرية|القاهرة|كاش|صك)\s*(.*)$",
             first_line,
         )
         if not method_match:
@@ -125,6 +126,7 @@ def _detect_transfer_type(line):
     text = clean_emoji(str(line or "")).strip()
     if ":" in text and is_header_line(text):
         text = text.rsplit(":", 1)[-1].strip()
+    text = re.sub(r"^\[Forwarded\]\s*", "", text, flags=re.IGNORECASE).strip()
     normalized = re.sub(r"\s+", " ", text)
     lookup = normalized.replace("أ", "ا").replace("إ", "ا")
     if "صك" in normalized:
@@ -133,13 +135,13 @@ def _detect_transfer_type(line):
         return "فودافون كاش"
     if re.search(r"فودافون|فادفون|فدفون", normalized):
         return "فودافون"
-    if re.search(r"أنستا|انستا|أنستاباي|انستاباي", normalized):
+    if re.search(r"أنستا\s*(?:باي|بي)?|إنستا\s*(?:باي|بي)?|انستا\s*(?:باي|بي)?", normalized):
         return "انستا باي"
     if "تحويل بنكي" in normalized or "بنكي" in normalized:
         return "تحويل بنكي"
     if "البريد" in normalized:
         return "البريد"
-    if "اونلاين" in normalized or "online" in normalized.lower():
+    if "اونلاين" in normalized or "اون لاين" in normalized or "online" in normalized.lower():
         return "اونلاين"
     if "صك" in normalized:
         return "صك"
@@ -322,7 +324,10 @@ def _is_location_line(line):
 
 def parse_whatsapp_block(block, block_raw=None):
     lines = [l.strip() for l in block.strip().split("\n") if l.strip()]
-    raw_lines = [l.strip() for l in block_raw.strip().split("\n")] if block_raw else lines
+    # Keep raw and cleaned lines aligned.  WhatsApp exports contain blank
+    # lines between every field; retaining them in raw_lines shifted the
+    # amount/type lookup to the wrong line.
+    raw_lines = [l.strip() for l in block_raw.strip().split("\n") if l.strip()] if block_raw else lines
     if len(lines) < 1:
         return None
 
@@ -331,6 +336,14 @@ def parse_whatsapp_block(block, block_raw=None):
     rate = None
     amount_egp = None
     beneficiary_office, office_unrecognized = detect_beneficiary_office(lines, raw_lines)
+    # The new WhatsApp export may put the method on the line immediately
+    # after a phone-only header.  Scan the block in order before field parsing
+    # so that ``...: 010...`` followed by ``فودافون`` is not left uncertain.
+    for candidate_line in lines:
+        detected_type = _detect_transfer_type(candidate_line)
+        if detected_type:
+            transfer_type = detected_type
+            break
 
     for idx, line in enumerate(lines):
         orig = raw_lines[idx] if idx < len(raw_lines) else line
@@ -427,6 +440,14 @@ def parse_whatsapp_block(block, block_raw=None):
                     break
             if transfer_type:
                 continue
+
+        # A bare decimal such as 4.65 must be treated as an exchange rate
+        # before amount extraction; otherwise _parse_number turns it into 465.
+        if _is_rate_line(line):
+            rate_val = extract_rate_from_line(line)
+            if rate_val:
+                rate = rate_val
+            continue
 
         egp = extract_egp_from_line(line)
         if egp and amount_egp is None:
