@@ -471,6 +471,7 @@ function detectType(text) {
     if (t.indexOf('سعر') > -1) bal += 2;
     if (t.indexOf('القيمة') > -1 || t.indexOf('القيمه') > -1) bal += 3;
     if (t.indexOf('♻') > -1) bal += 2;
+    if (t.indexOf('استلام') > -1 || t.indexOf('استلاام') > -1) bal += 5;
     if (t.indexOf('حوالة') > -1) tr += 3;
     if (t.indexOf('حواله') > -1) tr += 3;
     if (t.indexOf('كاش') > -1) tr += 2;

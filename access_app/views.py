@@ -1547,7 +1547,9 @@ def _is_skip_line(ln):
 
 def _clean_number(raw):
     """Clean a number string: handle dot as thousands separator (500.000 = 500000)."""
-    raw = raw.strip().rstrip(".")
+    # WhatsApp Arabic exports commonly use the Arabic comma in amounts such
+    # as ``179،000``.  It is a thousands separator here, not a decimal point.
+    raw = raw.strip().rstrip(".").replace("،", ",")
     # If pattern is like 500.000 (3 digits after dot) -> dot is thousands separator
     if re.match(r'^\d{1,3}\.\d{3}$', raw):
         return float(raw.replace(".", ""))
@@ -1568,7 +1570,7 @@ def _extract_egp(ln):
     # Pattern 1: "استلام XXX" or "دخول XXX" - extract the EGP amount.
     # WhatsApp messages sometimes put quotation marks between the label and
     # amount: استلام " 1500 ج.م
-    m = re.search(r'(?:استلام|دخول)\s*["«»“”]??\s*(\d[\d,\.]*)', ln)
+    m = re.search(r'(?:استلام|دخول)\s*["«»“”]??\s*(\d[\d,\.،]*)', ln)
     if m:
         try:
             v = _clean_number(m.group(1))
@@ -1582,7 +1584,7 @@ def _extract_egp(ln):
             pass
 
     # Pattern 2: "القيمة:XXX" or "القيمة XXX"
-    m = re.search(r'القيمو?ه?ة?[:\s]*(\d[\d,\.]*)', ln)
+    m = re.search(r'القيمو?ه?ة?[:\s]*(\d[\d,\.،]*)', ln)
     if m:
         try:
             v = _clean_number(m.group(1))
@@ -1592,7 +1594,7 @@ def _extract_egp(ln):
             pass
 
     # Pattern 3: "XXX جنيه مصري" or "XXXج.م" or "XXX ج م"
-    m = re.search(r'(\d[\d,\.]*)\s*ج[.\s]*م', ln)
+    m = re.search(r'(\d[\d,\.،]*)\s*ج[.\s]*م', ln)
     if m:
         try:
             v = _clean_number(m.group(1))
@@ -1602,7 +1604,7 @@ def _extract_egp(ln):
             pass
 
     # Pattern 4: "XXXالف" or "XXX الف"
-    m = re.search(r'(\d[\d,\.]*)\s*الف', ln)
+    m = re.search(r'(\d[\d,\.،]*)\s*الف', ln)
     if m:
         try:
             v = _clean_number(m.group(1)) * 1000
@@ -1612,7 +1614,7 @@ def _extract_egp(ln):
             pass
 
     # Pattern 5: "XXXمليون" or "XXX مليون"
-    m = re.search(r'(\d[\d,\.]*)\s*مليون', ln)
+    m = re.search(r'(\d[\d,\.،]*)\s*مليون', ln)
     if m:
         try:
             v = _clean_number(m.group(1)) * 1000000
@@ -1622,7 +1624,7 @@ def _extract_egp(ln):
             pass
 
     # Pattern 6: "حول له XXX"
-    m = re.search(r'حول\s+له?\s+(\d[\d,\.]*)', ln)
+    m = re.search(r'حول\s+له?\s+(\d[\d,\.،]*)', ln)
     if m:
         try:
             v = _clean_number(m.group(1))
@@ -1632,7 +1634,7 @@ def _extract_egp(ln):
             pass
 
     # Pattern 7: bare number on its own line (e.g., "296000")
-    m = re.match(r'^\s*(\d[\d,\.]*)\s*$', ln)
+    m = re.match(r'^\s*(\d[\d,\.،]*)\s*$', ln)
     if m:
         try:
             v = _clean_number(m.group(1))
@@ -1696,7 +1698,7 @@ def parse_balance_lines(text):
 
     # Split into blocks using WhatsApp timestamp patterns
     # Format 1: [12/07, 11:59 pm]  Format 2: [11:59 pm, 12/07/2026]
-    blocks = re.split(r'\[?\d{1,2}[/-]\d{1,2},?\s*\d{1,2}:\d{2}(?:\s*(?:am|pm|ص|م))?\]?\s*|\[?\d{1,2}:\d{2}\s*(?:am|pm|ص|م)\s*,\s*\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\]?\s*', text)
+    blocks = re.split(r'\[?\d{1,2}[/-]\d{1,2},?\s*\d{1,2}:\d{2}(?:\s*(?:am|pm|ص|م))?\]?\s*|\[?\d{1,2}:\d{2}\s*(?:am|pm|ص|م)\s*,\s*\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\]?\s*', text, flags=re.IGNORECASE)
 
     results = []
     for block in blocks:
