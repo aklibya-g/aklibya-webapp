@@ -46,6 +46,7 @@
 .wa-empty-item .we-meta { font-size:.66rem; color:var(--text-muted,#64748b); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #waPrintReport { display:none; }
 @media print {
+    @page { size: A4 landscape; margin: 8mm; }
     body * { visibility:hidden !important; }
     #waPrintReport, #waPrintReport * { visibility:visible !important; }
     #waPrintReport { display:block !important; position:absolute; top:0; right:0; left:0; padding:0; font-family:Cairo,Tahoma,sans-serif; color:#111; }

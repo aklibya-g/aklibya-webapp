@@ -5,7 +5,7 @@
 {% block content %}
 <style>
 .office-report{max-width:1100px;margin:auto}.office-box{background:var(--card-bg);border:1px solid var(--border);border-radius:12px;margin:16px 0;overflow:hidden}.office-head{display:flex;justify-content:space-between;padding:10px 14px;background:var(--primary-bg);font-weight:800}.office-head strong{color:var(--primary);font-size:1.05rem}.office-report table{width:100%;border-collapse:collapse;font-size:.82rem}.office-report th,.office-report td{padding:6px 8px;border-bottom:1px solid var(--border);text-align:center;white-space:nowrap}.office-report th{color:var(--text-muted);background:var(--bg)}
-@media print{.sidebar,.topbar,.no-print{display:none!important}.main-area{margin:0!important}.office-box{break-inside:avoid;box-shadow:none}}
+ @media print{@page{size:A4 landscape;margin:8mm}.sidebar,.topbar,.no-print{display:none!important}.main-area{margin:0!important}.office-box{break-inside:avoid;box-shadow:none}}
 </style>
 <div class="office-report">
  <div class="d-flex justify-content-between mb-3 no-print"><a href="{% url 'transactions' %}" class="btn btn-outline-secondary btn-sm">العودة للحوالات</a><button class="btn btn-success btn-sm" onclick="window.print()"><i class="bi bi-printer"></i> طباعة التقرير</button></div>
