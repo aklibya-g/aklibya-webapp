@@ -53,6 +53,15 @@ BACKUP_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file
 WA_TZ = ZoneInfo("Africa/Tripoli")
 
 
+def _libya_now():
+    """Return the current Libya time as a naive datetime for legacy fields."""
+    return datetime.now(WA_TZ).replace(tzinfo=None)
+
+
+def _libya_today():
+    return _libya_now().date()
+
+
 def _bot_dir():
     return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "whatsapp-bot")
 
@@ -668,7 +677,7 @@ def home(request):
     profit_to_raw = request.GET.get("profit_to", "").strip()
     profit_year_raw = request.GET.get("profit_year", "").strip()
     profit_month_raw = request.GET.get("profit_month", "").strip()
-    today_date = datetime.now().date()
+    today_date = _libya_today()
     chart_mode = "daily"
     try:
         profit_from = datetime.strptime(profit_from_raw, "%Y-%m-%d").date() if profit_from_raw else None
@@ -763,7 +772,7 @@ def home(request):
         "clients": clients,
         "total_egp_clients": total_egp_clients,
         "exp_total": exp_total,
-        "today": datetime.now(),
+        "today": _libya_now(),
     })
 
 
@@ -781,7 +790,7 @@ def transactions(request):
     if year or month_from or month_to:
         date_from = date_to = ""
     elif not date_from and not date_to:
-        date_from = date_to = datetime.now().date().isoformat()
+        date_from = date_to = _libya_today().isoformat()
 
     if q:
         qs = qs.filter(
@@ -869,7 +878,7 @@ def office_transfers_report(request):
     if year or month_from or month_to:
         date_from = date_to = ""
     elif not date_from and not date_to:
-        date_from = date_to = datetime.now().date().isoformat()
+        date_from = date_to = _libya_today().isoformat()
     q = request.GET.get("q", "").strip()
     amount_filter = request.GET.get("amount", "").strip()
     office_id = request.GET.get("office", "").strip()
@@ -1023,7 +1032,7 @@ def capital_list(request):
     if year or month_from or month_to:
         date_from = date_to = ""
     elif not date_from and not date_to:
-        date_from = date_to = datetime.now().date().isoformat()
+        date_from = date_to = _libya_today().isoformat()
 
     if q:
         qs = qs.filter(
@@ -1428,8 +1437,8 @@ def import_whatsapp(request):
                             transfered_amount=amount_egp,
                             transfer_type=tt,
                             order_number=f"{order_num_prefix}{order_num_seq:03d}",
-                            date=import_date or datetime.now(),
-                            time=datetime.now(),
+                            date=import_date or _libya_now(),
+                            time=_libya_now(),
                             from_source=from_whatsapp,
                             office_name=office_obj,
                         )
@@ -1802,9 +1811,9 @@ def import_balance(request):
                             if isinstance(item["date"], str):
                                 item["date"] = dt.strptime(item["date"], "%Y-%m-%d").date()
                         except (ValueError, TypeError):
-                            item["date"] = selected_date or dt.now().date()
+                            item["date"] = selected_date or _libya_today()
                     else:
-                        item["date"] = selected_date or dt.now().date()
+                        item["date"] = selected_date or _libya_today()
                 if "confirm" in request.POST:
                     client = get_object_or_404(ClientBalance, id=selected_client_id)
                     created = 0
@@ -1982,7 +1991,7 @@ def export_office_transfer_reports(request):
     if year or month_from or month_to:
         date_from = date_to = ""
     elif not date_from and not date_to:
-        date_from = date_to = datetime.now().date().isoformat()
+        date_from = date_to = _libya_today().isoformat()
     elif date_from and not date_to:
         date_to = date_from
     elif date_to and not date_from:
@@ -2034,7 +2043,7 @@ def _office_pdf_rows(request):
     if year or month_from or month_to:
         date_from = date_to = ""
     elif not date_from and not date_to:
-        date_from = date_to = datetime.now().date().isoformat()
+        date_from = date_to = _libya_today().isoformat()
     elif date_from and not date_to:
         date_to = date_from
     elif date_to and not date_from:
@@ -2494,7 +2503,7 @@ def profits_report(request):
     if month_filter_selected:
         date_from = date_to = None
     elif not date_from_raw and not date_to_raw:
-        date_from = date_to = datetime.now().date()
+        date_from = date_to = _libya_today()
         date_from_raw = date_to_raw = date_from.strftime("%Y-%m-%d")
     if date_from and not date_to:
         date_to = date_from
@@ -2754,7 +2763,7 @@ def export_profits_report(request):
     if month_filter_selected:
         date_from = date_to = None
     elif not date_from_raw and not date_to_raw:
-        date_from = date_to = datetime.now().date()
+        date_from = date_to = _libya_today()
     if date_from and not date_to:
         date_to = date_from
     if date_to and not date_from:
@@ -3910,7 +3919,7 @@ def smart_import(request):
     return render(request, "smart_import.html", {
         "title": "استيراد ذكي",
         "clients": clients,
-        "today": dt.now().date(),
+        "today": _libya_today(),
         "db_count": db_count,
         "db_total_egp": db_total_egp,
         "cap_count": cap_count,
