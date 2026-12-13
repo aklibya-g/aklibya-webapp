@@ -2077,6 +2077,35 @@ def office_pdf_batch(request):
     return render(request, "office_pdf_batch.html", {"links": links, "date_from": date_from, "date_to": date_to})
 
 
+@login_required_custom
+def export_office_pdf_batch(request):
+    """Download all visible office PDF reports as one ZIP archive."""
+    grouped, date_from, date_to = _office_pdf_rows(request)
+    archive = io.BytesIO()
+    base_query = request.GET.copy()
+    base_query.pop("office_name", None)
+
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
+        for office_name in grouped:
+            pdf_request = request
+            pdf_request.GET = base_query.copy()
+            pdf_request.GET["office_name"] = office_name
+            response = export_office_pdf(pdf_request)
+            if response.status_code != 200 or response.get("Content-Type", "").split(";")[0] != "application/pdf":
+                continue
+            safe_name = re.sub(r'[\\/:*?"<>|]+', "_", office_name).strip() or "العربي"
+            filename = f"تقرير_{safe_name}_من_{date_from}_الى_{date_to}.pdf"
+            bundle.writestr(filename, response.content)
+        if not grouped:
+            bundle.writestr("لا توجد تقارير.txt", "لا توجد حوالات في الفترة المحددة.")
+
+    archive.seek(0)
+    period = _export_period_label(request)
+    result = HttpResponse(archive.getvalue(), content_type="application/zip")
+    result["Content-Disposition"] = f'attachment; filename="office_pdf_reports_{period}.zip"'
+    return result
+
+
 def _office_report_context(request, pdf=False):
     grouped, date_from, date_to = _office_pdf_rows(request)
     office_name = request.GET.get("office_name", "").strip()

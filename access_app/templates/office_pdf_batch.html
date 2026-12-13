@@ -9,12 +9,15 @@
 .office-pdf-link:hover{background:#fff1f2;transform:translateY(-1px)}
 .office-pdf-link.is-downloading{background:#059669;border-color:#059669;color:#fff;box-shadow:0 0 0 3px rgba(5,150,105,.18)}
 .office-pdf-link.is-downloading:hover{background:#047857;color:#fff}
+.office-pdf-all{display:inline-flex;align-items:center;gap:7px;border:1px solid #059669;color:#047857;background:#ecfdf5;padding:10px 18px;border-radius:9px;text-decoration:none;font-weight:900;margin:4px 0 12px}
+.office-pdf-all:hover{background:#d1fae5;color:#065f46}
 </style>
 <div class="stat-card p-4" style="max-width:800px;margin:auto;text-align:center">
  <h5>تقارير PDF مستقلة لكل مكتب</h5>
  <p class="text-muted">الفترة: <strong>{{ date_from }}</strong> إلى <strong>{{ date_to }}</strong></p>
- <p>اضغط على اسم المكتب لتنزيل تقرير PDF الخاص به.</p>
- <div class="office-pdf-links">{% for item in links %}<a class="office-pdf-link" data-office="{{ item.name|escape }}" href="{{ item.url }}" onclick="markOffice(this);" title="تنزيل تقرير {{ item.name }}"><i class="bi bi-file-earmark-pdf"></i> {{ item.name }} ({{ item.count }})</a>{% empty %}<span>لا توجد حوالات في الفترة المحددة.</span>{% endfor %}</div>
+  <p>اضغط على اسم المكتب لتنزيل تقرير PDF الخاص به، أو نزّل جميع التقارير دفعة واحدة.</p>
+  {% if links %}<a class="office-pdf-all" href="{% url 'export_office_pdf_batch' %}?{{ request.GET.urlencode }}"><i class="bi bi-download"></i> تنزيل جميع التقارير PDF ({{ links|length }} ملف)</a>{% endif %}
+  <div class="office-pdf-links">{% for item in links %}<a class="office-pdf-link" data-office="{{ item.name|escape }}" href="{{ item.url }}" onclick="markOffice(this);" title="تنزيل تقرير {{ item.name }}"><i class="bi bi-file-earmark-pdf"></i> {{ item.name }} ({{ item.count }})</a>{% empty %}<span>لا توجد حوالات في الفترة المحددة.</span>{% endfor %}</div>
  <a class="btn btn-outline-secondary btn-sm" href="{% url 'transactions' %}">العودة للحوالات</a>
 </div>
 <script>
