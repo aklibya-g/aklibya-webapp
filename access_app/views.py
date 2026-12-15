@@ -1709,6 +1709,15 @@ def parse_balance_lines(text):
     # Format 1: [12/07, 11:59 pm]  Format 2: [11:59 pm, 12/07/2026]
     blocks = re.split(r'\[?\d{1,2}[/-]\d{1,2},?\s*\d{1,2}:\d{2}(?:\s*(?:am|pm|ص|م))?\]?\s*|\[?\d{1,2}:\d{2}\s*(?:am|pm|ص|م)\s*,\s*\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\]?\s*', text, flags=re.IGNORECASE)
 
+    # Pasted messages are sometimes copied without WhatsApp timestamps. In
+    # that format each receipt starts with "استلام"; split those receipts so
+    # a whole pasted batch is not reduced to its first balance only.
+    if len(blocks) == 1:
+        starts = list(re.finditer(r'(?m)^\s*استلام\b', text))
+        if len(starts) > 1:
+            blocks = [text[m.start():starts[i + 1].start() if i + 1 < len(starts) else None]
+                      for i, m in enumerate(starts)]
+
     results = []
     for block in blocks:
         block = block.strip()
