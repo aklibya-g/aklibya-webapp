@@ -622,6 +622,16 @@ def parse_whatsapp_text(text):
             should_split = bool(current_clean)
         elif not has_headers and len(current_clean) > 0:
             prev = current_clean[-1]
+            # Timestamp-free pasted text starts the next transfer with its
+            # payment method (for example ``فودافون 🔹 بوليفة``).  When the
+            # previous line is the exchange rate, split here so each method
+            # and office remains a separate transfer block.
+            method_start = bool(re.match(
+                r"^(فودافون|فادفون|فدفون|انستا\s*(?:باي|بي)?|تحويل\s*بنكي|البريد|اون\s*لاين|الأسكندرية|الاسكندرية|اسكندريه|القاهرة|كاش|صك)\b",
+                line,
+            ))
+            if method_start and (_is_rate_line(prev) or extract_rate_from_line(prev)):
+                should_split = True
             # The first line may be "فودافون الزاجل" and the next line the
             # recipient phone. Keep them in one block so office extraction
             # sees both lines together.
