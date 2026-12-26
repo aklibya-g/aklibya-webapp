@@ -1478,6 +1478,7 @@ def import_whatsapp(request):
                     "db_total_egp": Database.objects.aggregate(t=Sum("transfered_amount"))["t"] or 0,
                     "use_prev_rate": use_prev_rate,
                     "whatsapp_alerts": ImportAlert.objects.filter(import_type="whatsapp")[:10],
+                    "today": _libya_today(),
                 })
             else:
                 results = parsed
@@ -1491,6 +1492,7 @@ def import_whatsapp(request):
         "db_total_egp": Database.objects.aggregate(t=Sum("transfered_amount"))["t"] or 0,
         "use_prev_rate": use_prev_rate,
         "whatsapp_alerts": whatsapp_alerts,
+        "today": _libya_today(),
     })
 
 
@@ -1884,6 +1886,7 @@ def import_balance(request):
                         "cap_count": Capital.objects.count(),
                         "cap_total_egp": Capital.objects.aggregate(t=Sum("cash_in"))["t"] or 0,
                         "balance_alerts": ImportAlert.objects.filter(import_type="balance")[:10],
+                        "today": _libya_today(),
                     })
                 else:
                     results = parsed
@@ -1898,6 +1901,7 @@ def import_balance(request):
         "cap_count": Capital.objects.count(),
         "cap_total_egp": Capital.objects.aggregate(t=Sum("cash_in"))["t"] or 0,
         "balance_alerts": balance_alerts,
+        "today": _libya_today(),
     })
 
 

@@ -137,7 +137,7 @@
                 </div>
                 <div>
                     <label class="ie-label">تاريخ الإدخال</label>
-                    <input type="date" name="import_date" class="ie-input" value="{{ selected_date|date:'Y-m-d' }}" required>
+                    <input type="date" name="import_date" class="ie-input" value="{% if selected_date %}{{ selected_date|date:'Y-m-d' }}{% else %}{{ today|date:'Y-m-d' }}{% endif %}" required>
                 </div>
             </div>
             <div class="row g-4">
@@ -174,7 +174,7 @@
             <span class="ie-badge" style="background:#d1fae5;color:#059669"><span id="previewCount">{{ results|length }}</span> رصيد</span>
         </div>
     </div>
-    <form method="POST" id="importBalanceForm">
+    <form method="POST" id="importBalanceForm" onsubmit="return confirmImportDate(this)">
         {% csrf_token %}
         <input type="hidden" name="client_id" value="{{ selected_client_id }}">
         <input type="hidden" name="import_date" value="{{ selected_date|date:'Y-m-d' }}">
@@ -246,6 +246,13 @@
 </div></div></div>
 
 <script>
+function confirmImportDate(form) {
+    var input = form.querySelector('input[name="import_date"]');
+    if (!input || !input.value) return true;
+    var p = input.value.split('-');
+    var shown = p.length === 3 ? p[2] + '-' + p[1] + '-' + p[0] : input.value;
+    return window.confirm('سيتم إدخال الأرصدة بتاريخ ' + shown + '. هل التاريخ صحيح؟');
+}
 var undoBalStack = [];
 function pushBalUndo(type, data) {
     undoBalStack.push({type: type, data: data});
