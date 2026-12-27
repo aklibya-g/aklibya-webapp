@@ -131,15 +131,15 @@
 
 <!-- Tabs -->
 <div class="si-tabs">
-    <button class="si-tab active" onclick="switchTab('export')"><span class="ti">📤</span> تصدير للجهاز</button>
-    <button class="si-tab" onclick="switchTab('file')"><span class="ti">📥</span> استيراد من جهاز</button>
+    <button class="si-tab" onclick="switchTab('export')"><span class="ti">📤</span> تصدير للجهاز</button>
+    <button class="si-tab active" onclick="switchTab('file')"><span class="ti">📥</span> استيراد من جهاز</button>
     <button class="si-tab" id="waTab" style="display:none" onclick="switchTab('wa')"><span class="ti">💬</span> استيراد من واتساب</button>
     <button class="si-tab" onclick="switchTab('alerts')" style="position:relative"><span class="ti">🔔</span> تنبيهات{% if import_alerts_unread %}<span style="position:absolute;top:4px;left:8px;background:#dc2626;color:#fff;font-size:.6rem;padding:2px 6px;border-radius:8px;font-weight:700">{{ import_alerts_unread }}</span>{% endif %}</button>
     <button type="button" class="si-wa-toggle" id="waToggle" onclick="toggleWhatsAppTab()" title="إظهار استيراد واتساب"><i class="bi bi-eye"></i> إظهار واتساب</button>
 </div>
 
 <!-- TAB 1: Export -->
-<div class="si-panel active" id="panel-export">
+<div class="si-panel" id="panel-export">
     <div class="si-card green">
         <h5><span style="font-size:1.4rem">📤</span> تصدير البيانات لجهاز الكمبيوتر</h5>
         <p style="color:var(--text-muted);font-size:.88rem;margin-bottom:20px">تحميل جميع السجلات كملف Excel يمكنك فتحه على أي جهاز</p>
@@ -166,7 +166,7 @@
 </div>
 
 <!-- TAB 2: Import from file -->
-<div class="si-panel" id="panel-file">
+<div class="si-panel active" id="panel-file">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
         <div class="si-card blue">
             <h5><span style="font-size:1.4rem">📄</span> رفع ملف تكست</h5>
