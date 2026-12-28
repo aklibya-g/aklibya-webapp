@@ -1585,7 +1585,7 @@ def _extract_egp(ln):
     if m:
         try:
             v = _clean_number(m.group(1))
-            if re.search(r'الف', ln) and v < 10000:
+            if re.search(r'(?:ألف|الف)', ln) and v < 10000:
                 v *= 1000
             elif re.search(r'مليون', ln) and v < 10000:
                 v *= 1000000
@@ -1615,7 +1615,7 @@ def _extract_egp(ln):
             pass
 
     # Pattern 4: "XXXالف" or "XXX الف"
-    m = re.search(r'(\d[\d,\.،]*)\s*الف', ln)
+    m = re.search(r'(\d[\d,\.،]*)\s*(?:ألف|الف)', ln)
     if m:
         try:
             v = _clean_number(m.group(1)) * 1000
