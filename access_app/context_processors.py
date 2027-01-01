@@ -26,13 +26,10 @@ def carryover_reminder(request):
         ).exists()
         if carryover_done:
             continue
-        dep = Capital.objects.filter(client=client).exclude(in_type="ترحيل").aggregate(
-            total=Sum("cash_in")
-        )["total"] or 0
-        used = Database.objects.filter(from_source__from_field__iexact=client.name).aggregate(
-            total=Sum("transfered_amount")
-        )["total"] or 0
-        remaining = dep - used
+        # ClientBalance is the source of truth for the amount currently
+        # available to transfer. Historical deposits do not include all
+        # WhatsApp transfers, whose source is recorded as "واتساب".
+        remaining = client.egp_balance or 0
         if remaining != 0:
             warning_clients.append({"name": client.name, "remaining_egp": remaining})
 
