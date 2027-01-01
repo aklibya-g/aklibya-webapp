@@ -3083,8 +3083,12 @@ def carryover_balance(request):
             ).exists()
             if not carryover_exists:
                 egp = selected_client.egp_balance or 0
-                lyd_cap = selected_client.lyd_balance or 0
-                avg_rate = round(egp / lyd_cap, 3) if lyd_cap else 1
+                capital_totals = Capital.objects.filter(client=selected_client).exclude(in_type="ترحيل").aggregate(
+                    egp=Sum("cash_in"), lyd=Sum("libyan_cash")
+                )
+                dep = capital_totals["egp"] or 0
+                lyd_cap = capital_totals["lyd"] or 0
+                avg_rate = round(dep / lyd_cap, 3) if lyd_cap else 1
                 lyd = round(egp / avg_rate, 2) if avg_rate else 0
                 Capital.objects.create(
                     cash_in=-egp,
@@ -3115,8 +3119,12 @@ def carryover_balance(request):
             date__year=sy, date__month=tm,
         ).exists()
         source_egp = selected_client.egp_balance or 0
-        lyd_cap = selected_client.lyd_balance or 0
-        avg_rate = round(source_egp / lyd_cap, 3) if lyd_cap else 1
+        capital_totals = Capital.objects.filter(client=selected_client).exclude(in_type="ترحيل").aggregate(
+            egp=Sum("cash_in"), lyd=Sum("libyan_cash")
+        )
+        dep = capital_totals["egp"] or 0
+        lyd_cap = capital_totals["lyd"] or 0
+        avg_rate = round(dep / lyd_cap, 3) if lyd_cap else 1
         source_rate = avg_rate
         source_lyd = round(source_egp / source_rate, 2) if source_rate else 0
 
