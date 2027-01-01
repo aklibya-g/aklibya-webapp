@@ -1,3 +1,4 @@
+{% load app_tags %}
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -470,7 +471,7 @@
                             <div style="font-size:0.78rem;color:#92400e;margin-top:4px;">
                                 {% for c in carryover_reminder.clients %}
                                 <span style="background:#fff;padding:2px 8px;border-radius:6px;margin-left:6px;border:1px solid #f59e0b;font-weight:600;">
-                                    {{ c.name }} — المتاح القابل للتحويل: <span style="color:{% if c.remaining_egp < 0 %}#dc2626{% else %}#059669{% endif %};">{{ c.remaining_egp|floatformat:3 }}</span> EGP
+                                    {{ c.name }} — المتاح القابل للتحويل: <span style="color:{% if c.remaining_egp < 0 %}#dc2626{% else %}#059669{% endif %};">{{ c.remaining_egp|fmt }}</span> EGP
                                 </span>
                                 {% endfor %}
                             </div>
